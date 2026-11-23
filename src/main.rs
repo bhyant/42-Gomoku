@@ -44,21 +44,19 @@ fn handle_click(board: &mut Board, current_player: &mut Cell, winner: &mut Optio
     }
 
     let (x, y) = (x as usize, y as usize);
-    if board.get_cell(x, y) == Some(Cell::Empty) {
-        match board.set_cell(x, y, *current_player) {
-            Ok(()) => {
-                let player = *current_player;
-                if board.has_won(player) {
-                    *winner = Some(player);
+    match board.set_cell(x, y, *current_player) {
+        Ok(()) => {
+            let player = *current_player;
+            if board.has_won(player) {
+                *winner = Some(player);
+            } else {
+                *current_player = if player == Cell::Black {
+                    Cell::White
                 } else {
-                    *current_player = if player == Cell::Black {
-                        Cell::White
-                    } else {
-                        Cell::Black
-                    };
-                }
+                    Cell::Black
+                };
             }
-            Err(error) => eprintln!("Impossible de placer la pierre : {error}"),
         }
+        Err(error) => eprintln!("Impossible de placer la pierre : {error}"),
     }
 }
