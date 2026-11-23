@@ -11,17 +11,26 @@ const SPACING: f32 = 30.0;
 async fn main() {
     let mut board = Board::new();
     let mut current_player = Cell::Black;
+    let mut winner: Option<Cell> = None;
 
     loop {
-        handle_click(&mut board, &mut current_player);
+        handle_click(&mut board, &mut current_player, &mut winner);
 
         clear_background(Color::from_rgba(222, 184, 135, 255));
         graphics::draw_board(&board);
+        if let Some(player) = winner {
+            let name = if player == Cell::Black { "Noir" } else { "Blanc" };
+            draw_text(&format!("{name} a gagne"), 40.0, 20.0, 30.0, RED);
+        }
         next_frame().await;
     }
 }
 
-fn handle_click(board: &mut Board, current_player: &mut Cell) {
+fn handle_click(board: &mut Board, current_player: &mut Cell, winner: &mut Option<Cell>) {
+    if winner.is_some() {
+        return;
+    }
+
     if !is_mouse_button_pressed(MouseButton::Left) {
         return;
     }
@@ -38,11 +47,16 @@ fn handle_click(board: &mut Board, current_player: &mut Cell) {
     if board.get_cell(x, y) == Some(Cell::Empty) {
         match board.set_cell(x, y, *current_player) {
             Ok(()) => {
-                *current_player = if *current_player == Cell::Black {
-                    Cell::White
+                let player = *current_player;
+                if board.has_won(player) {
+                    *winner = Some(player);
                 } else {
-                    Cell::Black
-                };
+                    *current_player = if player == Cell::Black {
+                        Cell::White
+                    } else {
+                        Cell::Black
+                    };
+                }
             }
             Err(error) => eprintln!("Impossible de placer la pierre : {error}"),
         }
