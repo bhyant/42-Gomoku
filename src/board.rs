@@ -8,12 +8,14 @@ pub enum Cell {
 #[derive(Debug)]
 pub struct Board {
     cells: [[Cell; 19]; 19],
+    captured_pairs: [usize; 2],
 }
 
 impl Board {
     pub fn new() -> Self {
         Self {
             cells: [[Cell::Empty; 19]; 19],
+            captured_pairs: [0; 2],
         }
     }
 
@@ -35,6 +37,57 @@ impl Board {
         } else {
             Err("Coordinates out of bounds")
         }
+    }
+
+    pub fn play_move(&mut self, x: usize, y: usize, player: Cell) -> Result<(), &'static str> {
+        let opponent = match player {
+            Cell::Black => Cell::White,
+            Cell::White => Cell::Black,
+            Cell::Empty => return Err("Cannot play with an empty cell"),
+        };
+        self.set_cell(x, y, player)?;
+        let player_index = match player {
+            Cell::Black => 0,
+            Cell::White => 1,
+            Cell::Empty => unreachable!(),
+        };
+
+        let directions = [
+            (-1, -1), (0, -1), (1, -1),
+            (-1,  0),          (1,  0),
+            (-1,  1), (0,  1), (1,  1),
+        ];
+
+        for (dx, dy) in directions {
+            let first = (x as isize + dx, y as isize + dy);
+            let second = (x as isize + 2 * dx, y as isize + 2 * dy);
+            let third = (x as isize + 3 * dx, y as isize + 3 * dy);
+            if self.cell_at(first.0, first.1) == Some(opponent)
+                && self.cell_at(second.0, second.1) == Some(opponent)
+                && self.cell_at(third.0, third.1) == Some(player)
+            {
+                self.set_cell(first.0 as usize, first.1 as usize, Cell::Empty)?;
+                self.set_cell(second.0 as usize, second.1 as usize, Cell::Empty)?;
+                self.captured_pairs[player_index] += 1;
+            }
+        }
+
+        Ok(())
+    }
+
+    pub fn captured_pairs(&self, player: Cell) -> usize {
+        match player {
+            Cell::Black => self.captured_pairs[0],
+            Cell::White => self.captured_pairs[1],
+            Cell::Empty => 0,
+        }
+    }
+
+    fn cell_at(&self, x: isize, y: isize) -> Option<Cell> {
+        if x < 0 || y < 0 {
+            return None;
+        }
+        self.get_cell(x as usize, y as usize)
     }
 
     pub fn has_won(&self, cell: Cell) -> bool {

@@ -18,6 +18,20 @@ async fn main() {
 
         clear_background(Color::from_rgba(222, 184, 135, 255));
         graphics::draw_board(&board);
+        draw_text(
+            &format!("Noir : {} paire(s)", board.captured_pairs(Cell::Black)),
+            600.0,
+            30.0,
+            20.0,
+            BLACK,
+        );
+        draw_text(
+            &format!("Blanc : {} paire(s)", board.captured_pairs(Cell::White)),
+            600.0,
+            55.0,
+            20.0,
+            BLACK,
+        );
         if let Some(player) = winner {
             let name = if player == Cell::Black { "Noir" } else { "Blanc" };
             draw_text(&format!("{name} a gagne"), 40.0, 20.0, 30.0, RED);
@@ -44,10 +58,10 @@ fn handle_click(board: &mut Board, current_player: &mut Cell, winner: &mut Optio
     }
 
     let (x, y) = (x as usize, y as usize);
-    match board.set_cell(x, y, *current_player) {
+    match board.play_move(x, y, *current_player) {
         Ok(()) => {
             let player = *current_player;
-            if board.has_won(player) {
+            if board.has_won(player) || board.captured_pairs(player) >= 5 {
                 *winner = Some(player);
             } else {
                 *current_player = if player == Cell::Black {
