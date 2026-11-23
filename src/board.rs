@@ -27,6 +27,9 @@ impl Board {
 
     pub fn set_cell(&mut self, x: usize, y: usize, cell: Cell) -> Result<(), &'static str> {
         if x < 19 && y < 19 {
+            if cell != Cell::Empty && self.cells[y][x] != Cell::Empty {
+                return Err("Cell is already occupied");
+            }
             self.cells[y][x] = cell;
             Ok(())
         } else {
