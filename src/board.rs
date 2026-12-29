@@ -95,6 +95,70 @@ impl Board {
         self.get_cell(x as usize, y as usize)
     }
 
+    fn can_be_captured(&self, x: usize, y: usize, cell: Cell) -> bool {
+        let opponent = match cell {
+            Cell::Black => Cell::White,
+            Cell::White => Cell::Black,
+            Cell::Empty => return false,
+        };
+        let directions = [
+            (-1, -1),
+            (0, -1),
+            (1, -1),
+            (-1, 0),
+            (1, 0),
+            (-1, 1),
+            (0, 1),
+            (1, 1),
+        ];
+        for (dx, dy) in directions {
+            let behind = self.cell_at(x as isize - dx, y as isize - dy);
+            let neighbor = self.cell_at(x as isize + dx, y as isize + dy);
+            let after = self.cell_at(x as isize + 2 * dx, y as isize + 2 * dy);
+            if neighbor == Some(cell)
+                && (behind == Some(opponent) && after == Some(Cell::Empty)
+                    || behind == Some(Cell::Empty) && after == Some(opponent))
+            {
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn winner_after(&self, player: Cell) -> Option<Cell> {
+        let opponent = match player {
+            Cell::Black => Cell::White,
+            Cell::White => Cell::Black,
+            Cell::Empty => return None,
+        };
+        if self.captured_pairs(player) >= 5 {
+            return Some(player);
+        }
+        if self.has_five(opponent) {
+            return Some(opponent);
+        }
+        if self.has_won(player) {
+            return Some(player);
+        }
+        None
+    }
+
+    fn has_five(&self, cell: Cell) -> bool {
+        for y in 0..19 {
+            for x in 0..19 {
+                if self.get_cell(x, y) != Some(cell) {
+                    continue;
+                }
+                for (dx, dy) in [(1, 0), (0, 1), (1, 1), (1, -1)] {
+                    if self.count_direction(x, y, dx, dy, cell) >= 5 {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+
     pub fn has_won(&self, cell: Cell) -> bool {
         if self.captured_pairs(cell) >= 5 {
             return true;
@@ -104,13 +168,20 @@ impl Board {
                 if self.get_cell(x, y) != Some(cell) {
                     continue;
                 }
-
-                if self.count_direction(x, y, 1, 0, cell) >= 5
-                    || self.count_direction(x, y, 0, 1, cell) >= 5
-                    || self.count_direction(x, y, 1, 1, cell) >= 5
-                    || self.count_direction(x, y, 1, -1, cell) >= 5
-                {
-                    return true;
+                for (dx, dy) in [(1, 0), (0, 1), (1, 1), (1, -1)] {
+                    if self.count_direction(x, y, dx, dy, cell) >= 5 {
+                        let mut breakable = false;
+                        for i in 0..5isize {
+                            let stone_x = (x as isize + i * dx) as usize;
+                            let stone_y = (y as isize + i * dy) as usize;
+                            if self.can_be_captured(stone_x, stone_y, cell) {
+                                breakable = true;
+                            }
+                        }
+                        if !breakable {
+                            return true;
+                        }
+                    }
                 }
             }
         }
@@ -135,7 +206,6 @@ impl Board {
     }
 }
 
-// Test for cargo test
 #[cfg(test)]
 #[path = "test/board_test.rs"]
 mod tests;
