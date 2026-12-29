@@ -542,3 +542,62 @@ fn test_six_wins_after_losing_one_end() {
     assert_eq!(board.captured_pairs(Cell::White), 1);
     assert_eq!(board.winner_after(Cell::White), Some(Cell::Black));
 }
+
+// Test de la 5e paire capturable
+
+// Noir a une ligne solide en y = 9, et une paire prenable en y = 0 (B N N _)
+fn fifth_pair_position() -> Board {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(0, 0)]);
+    place(&mut board, Cell::Black, &[(1, 0), (2, 0)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9)],
+    );
+    board
+}
+
+#[test]
+fn test_no_winner_yet_when_fifth_pair_is_capturable() {
+    let mut board = fifth_pair_position();
+    board.captured_pairs = [0, 4];
+    assert_eq!(board.winner_after(Cell::Black), None);
+}
+
+#[test]
+fn test_five_wins_when_opponent_has_only_three_pairs() {
+    let mut board = fifth_pair_position();
+    board.captured_pairs = [0, 3];
+    assert_eq!(board.winner_after(Cell::Black), Some(Cell::Black));
+}
+
+// Blanc a 4 paires, mais aucune pierre noire n'est prenable
+#[test]
+fn test_five_wins_when_no_stone_is_capturable() {
+    let mut board = Board::new();
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9)],
+    );
+    board.captured_pairs = [0, 4];
+    assert_eq!(board.winner_after(Cell::Black), Some(Cell::Black));
+}
+
+#[test]
+fn test_white_wins_by_taking_the_fifth_pair() {
+    let mut board = fifth_pair_position();
+    board.captured_pairs = [0, 4];
+    board.play_move(3, 0, Cell::White).unwrap();
+    assert_eq!(board.captured_pairs(Cell::White), 5);
+    assert_eq!(board.winner_after(Cell::White), Some(Cell::White));
+}
+
+#[test]
+fn test_black_wins_when_white_ignores_the_fifth_pair() {
+    let mut board = fifth_pair_position();
+    board.captured_pairs = [0, 4];
+    board.play_move(15, 15, Cell::White).unwrap();
+    assert_eq!(board.winner_after(Cell::White), Some(Cell::Black));
+}

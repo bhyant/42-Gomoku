@@ -137,10 +137,25 @@ impl Board {
         if self.has_five(opponent) {
             return Some(opponent);
         }
-        if self.has_won(player) {
+        let fifth_pair = self.captured_pairs(opponent) >= 4 && self.has_capturable_stone(player);
+        if self.has_won(player) && !fifth_pair {
             return Some(player);
         }
         None
+    }
+
+    fn has_capturable_stone(&self, cell: Cell) -> bool {
+        for y in 0..19 {
+            for x in 0..19 {
+                if self.get_cell(x, y) != Some(cell) {
+                    continue;
+                }
+                if self.can_be_captured(x, y, cell) {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     fn has_five(&self, cell: Cell) -> bool {
