@@ -65,9 +65,8 @@ fn handle_click(board: &mut Board, current_player: &mut Cell, winner: &mut Optio
     match board.play_move(x, y, *current_player) {
         Ok(()) => {
             let player = *current_player;
-            if board.has_won(player) {
-                *winner = Some(player);
-            } else {
+            *winner = board.winner_after(player);
+            if winner.is_none() {
                 *current_player = if player == Cell::Black {
                     Cell::White
                 } else {

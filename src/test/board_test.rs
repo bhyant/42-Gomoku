@@ -278,3 +278,267 @@ fn test_no_win_with_gap() {
     );
     assert!(!board.has_won(Cell::Black));
 }
+
+//     _
+// N N N N N
+//     N
+//     B
+#[test]
+fn test_breakable_five_row() {
+    let mut board = Board::new();
+    board.play_move(7, 11, Cell::White).unwrap();
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (7, 10)],
+    );
+    assert!(!board.has_won(Cell::Black));
+}
+
+#[test]
+fn test_breakable_five_column() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(11, 7)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(9, 5), (9, 6), (9, 7), (9, 8), (9, 9), (10, 7)],
+    );
+    assert!(!board.has_won(Cell::Black));
+}
+
+#[test]
+fn test_breakable_five_diagonal() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(9, 5)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 5), (6, 6), (7, 7), (8, 8), (9, 9), (8, 6)],
+    );
+    assert!(!board.has_won(Cell::Black));
+}
+
+#[test]
+fn test_breakable_five_anti_diagonal() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(9, 9)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 8), (7, 7), (8, 6), (9, 5), (8, 8)],
+    );
+    assert!(!board.has_won(Cell::Black));
+}
+
+// Meme position que test_breakable_five_row, mais Noir a bouche le trou en (7, 8)
+#[test]
+fn test_unbreakable_five_when_hole_is_filled() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(7, 11)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (7, 10), (7, 8)],
+    );
+    assert!(board.has_won(Cell::Black));
+}
+
+// La paire capturable est loin de la ligne : les 5 pierres restent
+#[test]
+fn test_win_with_capturable_pair_elsewhere() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(0, 0)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(1, 0), (2, 0), (5, 9), (6, 9), (7, 9), (8, 9), (9, 9)],
+    );
+    assert!(board.has_won(Cell::Black));
+}
+
+// Une ligne cassable en y = 9, une ligne solide en y = 15
+#[test]
+fn test_win_with_second_solid_line() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(7, 11)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (7, 10)],
+    );
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 15), (6, 15), (7, 15), (8, 15), (9, 15)],
+    );
+    assert!(board.has_won(Cell::Black));
+}
+
+// 6 alignees : Blanc peut prendre la derniere, il en reste 5
+#[test]
+fn test_win_six_with_last_stone_capturable() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(10, 11)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (10, 9), (10, 10)],
+    );
+    assert!(board.has_won(Cell::Black));
+}
+
+#[test]
+fn test_no_win_with_four_pairs() {
+    let mut board = Board::new();
+    board.captured_pairs = [4, 0];
+    assert!(!board.has_won(Cell::Black));
+}
+
+// Test de can_be_captured
+
+// B N N _ : chaque pierre voit la paire dans un sens different
+#[test]
+fn test_can_be_captured() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(0, 0)]);
+    place(&mut board, Cell::Black, &[(1, 0), (2, 0)]);
+    assert!(board.can_be_captured(1, 0, Cell::Black));
+    assert!(board.can_be_captured(2, 0, Cell::Black));
+}
+
+// _ N N _
+#[test]
+fn test_cannot_be_captured_without_opponent() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(1, 0), (2, 0)]);
+    assert!(!board.can_be_captured(1, 0, Cell::Black));
+}
+
+// B N N B : les deux bouts sont deja pris
+#[test]
+fn test_cannot_be_captured_when_both_ends_taken() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(0, 0), (3, 0)]);
+    place(&mut board, Cell::Black, &[(1, 0), (2, 0)]);
+    assert!(!board.can_be_captured(1, 0, Cell::Black));
+}
+
+// B N N N _
+#[test]
+fn test_cannot_capture_three_stones() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(0, 0)]);
+    place(&mut board, Cell::Black, &[(1, 0), (2, 0), (3, 0)]);
+    for x in [1, 2, 3] {
+        assert!(!board.can_be_captured(x, 0, Cell::Black));
+    }
+}
+
+// La ligne peut aussi etre cassee par ses extremites, en x = 5 ou x = 9
+#[test]
+fn test_breakable_five_by_its_ends() {
+    for x in [5, 9] {
+        let mut board = Board::new();
+        place(&mut board, Cell::White, &[(x, 11)]);
+        place(
+            &mut board,
+            Cell::Black,
+            &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (x, 10)],
+        );
+        assert!(!board.has_won(Cell::Black));
+    }
+}
+
+// Test de has_five
+
+// Ligne cassable : il y a bien 5 pierres, mais ce n'est pas encore gagne
+#[test]
+fn test_has_five_even_if_breakable() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(7, 11)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (7, 10)],
+    );
+    assert!(board.has_five(Cell::Black));
+    assert!(!board.has_won(Cell::Black));
+}
+
+#[test]
+fn test_has_five_needs_five_stones() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(5, 9), (6, 9), (7, 9), (8, 9)]);
+    assert!(!board.has_five(Cell::Black));
+}
+
+// Test de winner_after : le parametre est le joueur qui vient de jouer
+
+// Noir a 5 pierres en y = 9, mais Blanc peut casser la ligne en jouant (7, 8)
+fn breakable_five() -> Board {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(7, 11)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (7, 10)],
+    );
+    board
+}
+
+#[test]
+fn test_no_winner_yet_when_five_is_breakable() {
+    let board = breakable_five();
+    assert_eq!(board.winner_after(Cell::Black), None);
+}
+
+#[test]
+fn test_black_wins_when_white_ignores_the_five() {
+    let mut board = breakable_five();
+    board.play_move(0, 0, Cell::White).unwrap();
+    assert_eq!(board.winner_after(Cell::White), Some(Cell::Black));
+}
+
+#[test]
+fn test_game_continues_when_white_breaks_the_five() {
+    let mut board = breakable_five();
+    board.play_move(7, 8, Cell::White).unwrap();
+    assert_eq!(board.captured_pairs(Cell::White), 1);
+    assert_eq!(board.winner_after(Cell::White), None);
+}
+
+// La 5e paire gagne meme si la ligne de Noir est intacte
+#[test]
+fn test_fifth_pair_wins_before_opponent_five() {
+    let mut board = breakable_five();
+    board.captured_pairs = [0, 5];
+    assert_eq!(board.winner_after(Cell::White), Some(Cell::White));
+}
+
+#[test]
+fn test_solid_five_wins_immediately() {
+    let mut board = Board::new();
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9)],
+    );
+    assert_eq!(board.winner_after(Cell::Black), Some(Cell::Black));
+}
+
+// 6 alignees, les deux bouts capturables : Blanc en prend un, il en reste 5
+#[test]
+fn test_six_wins_after_losing_one_end() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(5, 11), (10, 11)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (10, 9)],
+    );
+    place(&mut board, Cell::Black, &[(5, 10), (10, 10)]);
+    board.play_move(5, 8, Cell::White).unwrap();
+    assert_eq!(board.captured_pairs(Cell::White), 1);
+    assert_eq!(board.winner_after(Cell::White), Some(Cell::Black));
+}
