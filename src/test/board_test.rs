@@ -259,6 +259,14 @@ fn test_no_win_four_stones() {
     assert!(!board.has_won(Cell::Black));
 }
 
+#[test]
+fn test_capture_win() {
+    let mut board = Board::new();
+    board.captured_pairs = [5, 1];
+    assert!(board.has_won(Cell::Black));
+    assert!(!board.has_won(Cell::White));
+}
+
 // N N _ N N N
 #[test]
 fn test_no_win_with_gap() {

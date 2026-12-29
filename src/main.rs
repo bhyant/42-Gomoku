@@ -65,7 +65,7 @@ fn handle_click(board: &mut Board, current_player: &mut Cell, winner: &mut Optio
     match board.play_move(x, y, *current_player) {
         Ok(()) => {
             let player = *current_player;
-            if board.has_won(player) || board.captured_pairs(player) >= 5 {
+            if board.has_won(player) {
                 *winner = Some(player);
             } else {
                 *current_player = if player == Cell::Black {

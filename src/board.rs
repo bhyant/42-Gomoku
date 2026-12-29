@@ -96,6 +96,9 @@ impl Board {
     }
 
     pub fn has_won(&self, cell: Cell) -> bool {
+        if self.captured_pairs(cell) >= 5 {
+            return true;
+        }
         for y in 0..19 {
             for x in 0..19 {
                 if self.get_cell(x, y) != Some(cell) {
