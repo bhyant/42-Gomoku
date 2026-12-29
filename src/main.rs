@@ -33,7 +33,11 @@ async fn main() {
             BLACK,
         );
         if let Some(player) = winner {
-            let name = if player == Cell::Black { "Noir" } else { "Blanc" };
+            let name = if player == Cell::Black {
+                "Noir"
+            } else {
+                "Blanc"
+            };
             draw_text(&format!("{name} a gagne"), 40.0, 20.0, 30.0, RED);
         }
         next_frame().await;
