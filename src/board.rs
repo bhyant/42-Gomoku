@@ -119,10 +119,8 @@ impl Board {
         let mut current_x = x as isize + dx;
         let mut current_y = y as isize + dy;
 
-        while current_x >= 0
-            && current_x < 19
-            && current_y >= 0
-            && current_y < 19
+        while (0..19).contains(&current_x)
+            && (0..19).contains(&current_y)
             && self.get_cell(current_x as usize, current_y as usize) == Some(cell)
         {
             count += 1;

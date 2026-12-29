@@ -19,14 +19,14 @@ async fn main() {
         clear_background(Color::from_rgba(222, 184, 135, 255));
         graphics::draw_board(&board);
         draw_text(
-            &format!("Noir : {} paire(s)", board.captured_pairs(Cell::Black)),
+            format!("Noir : {} paire(s)", board.captured_pairs(Cell::Black)),
             600.0,
             30.0,
             20.0,
             BLACK,
         );
         draw_text(
-            &format!("Blanc : {} paire(s)", board.captured_pairs(Cell::White)),
+            format!("Blanc : {} paire(s)", board.captured_pairs(Cell::White)),
             600.0,
             55.0,
             20.0,
@@ -38,7 +38,7 @@ async fn main() {
             } else {
                 "Blanc"
             };
-            draw_text(&format!("{name} a gagne"), 40.0, 20.0, 30.0, RED);
+            draw_text(format!("{name} a gagne"), 40.0, 20.0, 30.0, RED);
         }
         next_frame().await;
     }
