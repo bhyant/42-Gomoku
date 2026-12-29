@@ -131,3 +131,8 @@ impl Board {
         count
     }
 }
+
+// Test for cargo test
+#[cfg(test)]
+#[path = "test/board_test.rs"]
+mod tests;
