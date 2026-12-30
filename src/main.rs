@@ -1,11 +1,9 @@
 mod board;
 mod graphics;
 
-use board::{Board, Cell};
+use board::{Board, Cell, BOARD_SIZE};
+use graphics::{MARGIN, SPACING};
 use macroquad::prelude::*;
-
-const MARGIN: f32 = 40.0;
-const SPACING: f32 = 30.0;
 
 #[macroquad::main("Gomoku")]
 async fn main() {
@@ -57,7 +55,7 @@ fn handle_click(board: &mut Board, current_player: &mut Cell, winner: &mut Optio
     let x = ((mouse_x - MARGIN) / SPACING).round();
     let y = ((mouse_y - MARGIN) / SPACING).round();
 
-    if x < 0.0 || x >= 19.0 || y < 0.0 || y >= 19.0 {
+    if x < 0.0 || x >= BOARD_SIZE as f32 || y < 0.0 || y >= BOARD_SIZE as f32 {
         return;
     }
 
@@ -67,11 +65,9 @@ fn handle_click(board: &mut Board, current_player: &mut Cell, winner: &mut Optio
             let player = *current_player;
             *winner = board.winner_after(player);
             if winner.is_none() {
-                *current_player = if player == Cell::Black {
-                    Cell::White
-                } else {
-                    Cell::Black
-                };
+                if let Some(opponent) = player.opponent() {
+                    *current_player = opponent;
+                }
             }
         }
         Err(error) => eprintln!("Impossible de placer la pierre : {error}"),
