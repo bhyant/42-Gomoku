@@ -572,6 +572,73 @@ fn test_five_wins_when_opponent_has_only_three_pairs() {
     assert_eq!(board.winner_after(Cell::Black), Some(Cell::Black));
 }
 
+// B N N _ N N B : Blanc prend 2 paires d'un coup en jouant (3, 0)
+fn double_capture_position() -> Board {
+    let mut board = fifth_pair_position();
+    place(&mut board, Cell::White, &[(6, 0)]);
+    place(&mut board, Cell::Black, &[(4, 0), (5, 0)]);
+    board
+}
+
+// La meme, avec une paire en colonne sous (3, 0) : Blanc en prend 3 d'un coup
+fn triple_capture_position() -> Board {
+    let mut board = double_capture_position();
+    place(&mut board, Cell::White, &[(3, 3)]);
+    place(&mut board, Cell::Black, &[(3, 1), (3, 2)]);
+    board
+}
+
+// 3 paires + 2 = 5
+#[test]
+fn test_no_winner_yet_when_double_capture_reaches_five_pairs() {
+    let mut board = double_capture_position();
+    board.captured_pairs = [0, 3];
+    assert_eq!(board.winner_after(Cell::Black), None);
+}
+
+// 2 paires + 3 = 5
+#[test]
+fn test_no_winner_yet_when_triple_capture_reaches_five_pairs() {
+    let mut board = triple_capture_position();
+    board.captured_pairs = [0, 2];
+    assert_eq!(board.winner_after(Cell::Black), None);
+}
+
+// 2 paires + 2 = 4 : il en manque une
+#[test]
+fn test_five_wins_when_double_capture_is_not_enough() {
+    let mut board = double_capture_position();
+    board.captured_pairs = [0, 2];
+    assert_eq!(board.winner_after(Cell::Black), Some(Cell::Black));
+}
+
+// Deux paires prenables, mais par deux coups differents : 3 + 1 = 4
+#[test]
+fn test_five_wins_when_pairs_need_two_moves() {
+    let mut board = fifth_pair_position();
+    place(&mut board, Cell::White, &[(0, 15)]);
+    place(&mut board, Cell::Black, &[(1, 15), (2, 15)]);
+    board.captured_pairs = [0, 3];
+    assert_eq!(board.winner_after(Cell::Black), Some(Cell::Black));
+}
+
+#[test]
+fn test_white_wins_with_double_capture() {
+    let mut board = double_capture_position();
+    board.captured_pairs = [0, 3];
+    board.play_move(3, 0, Cell::White).unwrap();
+    assert_eq!(board.captured_pairs(Cell::White), 5);
+    assert_eq!(board.winner_after(Cell::White), Some(Cell::White));
+}
+
+#[test]
+fn test_black_wins_when_white_ignores_the_double_capture() {
+    let mut board = double_capture_position();
+    board.captured_pairs = [0, 3];
+    board.play_move(15, 15, Cell::White).unwrap();
+    assert_eq!(board.winner_after(Cell::White), Some(Cell::Black));
+}
+
 // Blanc a 4 paires, mais aucune pierre noire n'est prenable
 #[test]
 fn test_five_wins_when_no_stone_is_capturable() {
