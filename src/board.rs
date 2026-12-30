@@ -1,3 +1,5 @@
+const DIRECTIONS: [(isize, isize); 4] = [(1, 0), (0, 1), (1, 1), (1, -1)];
+
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum Cell {
     Empty,
@@ -62,7 +64,7 @@ impl Board {
             (0, 1),
             (1, 1),
         ];
-
+        let mut captured = false;
         for (dx, dy) in directions {
             let first = (x as isize + dx, y as isize + dy);
             let second = (x as isize + 2 * dx, y as isize + 2 * dy);
@@ -74,9 +76,13 @@ impl Board {
                 self.set_cell(first.0 as usize, first.1 as usize, Cell::Empty)?;
                 self.set_cell(second.0 as usize, second.1 as usize, Cell::Empty)?;
                 self.captured_pairs[player_index] += 1;
+                captured = true;
             }
         }
-
+        if !captured && self.is_double_three(x, y, player) {
+            self.set_cell(x, y, Cell::Empty)?;
+            return Err("Double-three is forbidden");
+        }
         Ok(())
     }
 
@@ -93,6 +99,39 @@ impl Board {
             return None;
         }
         self.get_cell(x as usize, y as usize)
+    }
+
+    fn is_double_three(&self, x: usize, y: usize, cell: Cell) -> bool {
+        let mut count = 0;
+        for (dx, dy) in DIRECTIONS {
+            if self.is_free_three(x, y, dx, dy, cell) {
+                count += 1;
+            }
+        }
+        count >= 2
+    }
+
+    fn is_free_three(&self, x: usize, y: usize, dx: isize, dy: isize, cell: Cell) -> bool {
+        for start in -4..=-1isize {
+            let mut stone = 0;
+            let mut empties = 0;
+            for k in 1..=4isize {
+                let step = start + k;
+                let current = self.cell_at(x as isize + step * dx, y as isize + step * dy);
+                if current == Some(cell) {
+                    stone += 1;
+                } else if current == Some(Cell::Empty) {
+                    empties += 1;
+                }
+            }
+            let first = self.cell_at(x as isize + start * dx, y as isize + start * dy);
+            let last = self.cell_at(x as isize + (start + 5) * dx, y as isize + (start + 5) * dy);
+            if first == Some(Cell::Empty) && last == Some(Cell::Empty) && stone == 3 && empties == 1
+            {
+                return true;
+            }
+        }
+        false
     }
 
     fn can_be_captured(&self, x: usize, y: usize, cell: Cell) -> bool {
@@ -164,7 +203,7 @@ impl Board {
                 if self.get_cell(x, y) != Some(cell) {
                     continue;
                 }
-                for (dx, dy) in [(1, 0), (0, 1), (1, 1), (1, -1)] {
+                for (dx, dy) in DIRECTIONS {
                     if self.count_direction(x, y, dx, dy, cell) >= 5 {
                         return true;
                     }
@@ -183,7 +222,7 @@ impl Board {
                 if self.get_cell(x, y) != Some(cell) {
                     continue;
                 }
-                for (dx, dy) in [(1, 0), (0, 1), (1, 1), (1, -1)] {
+                for (dx, dy) in DIRECTIONS {
                     if self.count_direction(x, y, dx, dy, cell) >= 5 {
                         let mut breakable = false;
                         for i in 0..5isize {
