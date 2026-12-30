@@ -1,36 +1,41 @@
 mod board;
+mod game;
 mod graphics;
 
-use board::{Board, Cell, GameState, BOARD_SIZE};
+use board::{Cell, GameState, BOARD_SIZE};
+use game::Game;
 use graphics::{MARGIN, SPACING};
 use macroquad::prelude::*;
 
 #[macroquad::main("Gomoku")]
 async fn main() {
-    let mut board = Board::new();
-    let mut current_player = Cell::Black;
-    let mut state = GameState::Playing;
-
+    let mut game = Game::new();
     loop {
-        handle_click(&mut board, &mut current_player, &mut state);
+        handle_click(&mut game);
 
         clear_background(Color::from_rgba(222, 184, 135, 255));
-        graphics::draw_board(&board);
+        graphics::draw_board(game.board());
         draw_text(
-            format!("Noir : {} paire(s)", board.captured_pairs(Cell::Black)),
+            format!(
+                "Noir : {} paire(s)",
+                game.board().captured_pairs(Cell::Black)
+            ),
             600.0,
             30.0,
             20.0,
             BLACK,
         );
         draw_text(
-            format!("Blanc : {} paire(s)", board.captured_pairs(Cell::White)),
+            format!(
+                "Blanc : {} paire(s)",
+                game.board().captured_pairs(Cell::White)
+            ),
             600.0,
             55.0,
             20.0,
             BLACK,
         );
-        let message = match state {
+        let message = match game.state() {
             GameState::Playing => "",
             GameState::Winner(Cell::Black) => "Noir a gagne",
             GameState::Winner(_) => "Blanc a gagne",
@@ -41,11 +46,7 @@ async fn main() {
     }
 }
 
-fn handle_click(board: &mut Board, current_player: &mut Cell, state: &mut GameState) {
-    if *state != GameState::Playing {
-        return;
-    }
-
+fn handle_click(game: &mut Game) {
     if !is_mouse_button_pressed(MouseButton::Left) {
         return;
     }
@@ -59,16 +60,7 @@ fn handle_click(board: &mut Board, current_player: &mut Cell, state: &mut GameSt
     }
 
     let (x, y) = (x as usize, y as usize);
-    match board.play_move(x, y, *current_player) {
-        Ok(()) => {
-            let player = *current_player;
-            *state = board.state_after(player);
-            if *state == GameState::Playing {
-                if let Some(opponent) = player.opponent() {
-                    *current_player = opponent;
-                }
-            }
-        }
-        Err(error) => eprintln!("Impossible de placer la pierre : {error}"),
+    if let Err(error) = game.play(x, y) {
+        eprintln!("Impossible de placer la pierre : {error}");
     }
 }
