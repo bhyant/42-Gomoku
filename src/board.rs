@@ -1,4 +1,18 @@
 const DIRECTIONS: [(isize, isize); 4] = [(1, 0), (0, 1), (1, 1), (1, -1)];
+const CAPTURE_DIRECTIONS: [(isize, isize); 8] = [
+    (-1, -1),
+    (0, -1),
+    (1, -1),
+    (-1, 0),
+    (1, 0),
+    (-1, 1),
+    (0, 1),
+    (1, 1),
+];
+
+pub const BOARD_SIZE: usize = 19;
+const STONES_TO_WIN: usize = 5;
+const PAIRS_TO_WIN: usize = 5;
 
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum Cell {
@@ -9,20 +23,38 @@ pub enum Cell {
 
 #[derive(Debug)]
 pub struct Board {
-    cells: [[Cell; 19]; 19],
+    cells: [[Cell; BOARD_SIZE]; BOARD_SIZE],
     captured_pairs: [usize; 2],
+}
+
+impl Cell {
+    pub fn opponent(self) -> Option<Cell> {
+        match self {
+            Cell::Black => Some(Cell::White),
+            Cell::White => Some(Cell::Black),
+            Cell::Empty => None,
+        }
+    }
+
+    fn index(self) -> Option<usize> {
+        match self {
+            Cell::Black => Some(0),
+            Cell::White => Some(1),
+            Cell::Empty => None,
+        }
+    }
 }
 
 impl Board {
     pub fn new() -> Self {
         Self {
-            cells: [[Cell::Empty; 19]; 19],
+            cells: [[Cell::Empty; BOARD_SIZE]; BOARD_SIZE],
             captured_pairs: [0; 2],
         }
     }
 
     pub fn get_cell(&self, x: usize, y: usize) -> Option<Cell> {
-        if x < 19 && y < 19 {
+        if x < BOARD_SIZE && y < BOARD_SIZE {
             Some(self.cells[y][x])
         } else {
             None
@@ -30,7 +62,7 @@ impl Board {
     }
 
     pub fn set_cell(&mut self, x: usize, y: usize, cell: Cell) -> Result<(), &'static str> {
-        if x < 19 && y < 19 {
+        if x < BOARD_SIZE && y < BOARD_SIZE {
             if cell != Cell::Empty && self.cells[y][x] != Cell::Empty {
                 return Err("Cell is already occupied");
             }
@@ -42,30 +74,15 @@ impl Board {
     }
 
     pub fn play_move(&mut self, x: usize, y: usize, player: Cell) -> Result<(), &'static str> {
-        let opponent = match player {
-            Cell::Black => Cell::White,
-            Cell::White => Cell::Black,
-            Cell::Empty => return Err("Cannot play with an empty cell"),
+        let Some(opponent) = player.opponent() else {
+            return Err("Cannot play with an empty cell");
+        };
+        let Some(player_index) = player.index() else {
+            return Err("Cannot play with an empty cell");
         };
         self.set_cell(x, y, player)?;
-        let player_index = match player {
-            Cell::Black => 0,
-            Cell::White => 1,
-            Cell::Empty => unreachable!(),
-        };
-
-        let directions = [
-            (-1, -1),
-            (0, -1),
-            (1, -1),
-            (-1, 0),
-            (1, 0),
-            (-1, 1),
-            (0, 1),
-            (1, 1),
-        ];
         let mut captured = false;
-        for (dx, dy) in directions {
+        for (dx, dy) in CAPTURE_DIRECTIONS {
             let first = (x as isize + dx, y as isize + dy);
             let second = (x as isize + 2 * dx, y as isize + 2 * dy);
             let third = (x as isize + 3 * dx, y as isize + 3 * dy);
@@ -87,11 +104,10 @@ impl Board {
     }
 
     pub fn captured_pairs(&self, player: Cell) -> usize {
-        match player {
-            Cell::Black => self.captured_pairs[0],
-            Cell::White => self.captured_pairs[1],
-            Cell::Empty => 0,
-        }
+        let Some(player_index) = player.index() else {
+            return 0;
+        };
+        self.captured_pairs[player_index]
     }
 
     fn cell_at(&self, x: isize, y: isize) -> Option<Cell> {
@@ -135,22 +151,10 @@ impl Board {
     }
 
     fn can_be_captured(&self, x: usize, y: usize, cell: Cell) -> bool {
-        let opponent = match cell {
-            Cell::Black => Cell::White,
-            Cell::White => Cell::Black,
-            Cell::Empty => return false,
+        let Some(opponent) = cell.opponent() else {
+            return false;
         };
-        let directions = [
-            (-1, -1),
-            (0, -1),
-            (1, -1),
-            (-1, 0),
-            (1, 0),
-            (-1, 1),
-            (0, 1),
-            (1, 1),
-        ];
-        for (dx, dy) in directions {
+        for (dx, dy) in CAPTURE_DIRECTIONS {
             let behind = self.cell_at(x as isize - dx, y as isize - dy);
             let neighbor = self.cell_at(x as isize + dx, y as isize + dy);
             let after = self.cell_at(x as isize + 2 * dx, y as isize + 2 * dy);
@@ -165,18 +169,15 @@ impl Board {
     }
 
     pub fn winner_after(&self, player: Cell) -> Option<Cell> {
-        let opponent = match player {
-            Cell::Black => Cell::White,
-            Cell::White => Cell::Black,
-            Cell::Empty => return None,
-        };
-        if self.captured_pairs(player) >= 5 {
+        let opponent = player.opponent()?;
+        if self.captured_pairs(player) >= PAIRS_TO_WIN {
             return Some(player);
         }
         if self.has_five(opponent) {
             return Some(opponent);
         }
-        let fifth_pair = self.captured_pairs(opponent) >= 4 && self.has_capturable_stone(player);
+        let fifth_pair =
+            self.captured_pairs(opponent) >= PAIRS_TO_WIN - 1 && self.has_capturable_stone(player);
         if self.has_won(player) && !fifth_pair {
             return Some(player);
         }
@@ -184,8 +185,8 @@ impl Board {
     }
 
     fn has_capturable_stone(&self, cell: Cell) -> bool {
-        for y in 0..19 {
-            for x in 0..19 {
+        for y in 0..BOARD_SIZE {
+            for x in 0..BOARD_SIZE {
                 if self.get_cell(x, y) != Some(cell) {
                     continue;
                 }
@@ -198,13 +199,13 @@ impl Board {
     }
 
     fn has_five(&self, cell: Cell) -> bool {
-        for y in 0..19 {
-            for x in 0..19 {
+        for y in 0..BOARD_SIZE {
+            for x in 0..BOARD_SIZE {
                 if self.get_cell(x, y) != Some(cell) {
                     continue;
                 }
                 for (dx, dy) in DIRECTIONS {
-                    if self.count_direction(x, y, dx, dy, cell) >= 5 {
+                    if self.count_direction(x, y, dx, dy, cell) >= STONES_TO_WIN {
                         return true;
                     }
                 }
@@ -214,18 +215,18 @@ impl Board {
     }
 
     pub fn has_won(&self, cell: Cell) -> bool {
-        if self.captured_pairs(cell) >= 5 {
+        if self.captured_pairs(cell) >= PAIRS_TO_WIN {
             return true;
         }
-        for y in 0..19 {
-            for x in 0..19 {
+        for y in 0..BOARD_SIZE {
+            for x in 0..BOARD_SIZE {
                 if self.get_cell(x, y) != Some(cell) {
                     continue;
                 }
                 for (dx, dy) in DIRECTIONS {
-                    if self.count_direction(x, y, dx, dy, cell) >= 5 {
+                    if self.count_direction(x, y, dx, dy, cell) >= STONES_TO_WIN {
                         let mut breakable = false;
-                        for i in 0..5isize {
+                        for i in 0..STONES_TO_WIN as isize {
                             let stone_x = (x as isize + i * dx) as usize;
                             let stone_y = (y as isize + i * dy) as usize;
                             if self.can_be_captured(stone_x, stone_y, cell) {
@@ -247,8 +248,8 @@ impl Board {
         let mut current_x = x as isize + dx;
         let mut current_y = y as isize + dy;
 
-        while (0..19).contains(&current_x)
-            && (0..19).contains(&current_y)
+        while (0..BOARD_SIZE as isize).contains(&current_x)
+            && (0..BOARD_SIZE as isize).contains(&current_y)
             && self.get_cell(current_x as usize, current_y as usize) == Some(cell)
         {
             count += 1;
