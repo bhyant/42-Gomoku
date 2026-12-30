@@ -805,3 +805,68 @@ fn test_double_three_is_allowed_when_capturing() {
     assert_eq!(board.get_cell(9, 9), Some(Cell::Black));
     assert_eq!(board.captured_pairs(Cell::Black), 1);
 }
+
+// Test de l'etat de la partie
+
+// Plateau plein, sans alignement de cinq : N N B B N N ... decale a chaque ligne
+fn full_board() -> Board {
+    let mut board = Board::new();
+    for y in 0..BOARD_SIZE {
+        for x in 0..BOARD_SIZE {
+            let cell = if (x / 2 + y) % 2 == 0 {
+                Cell::Black
+            } else {
+                Cell::White
+            };
+            board.set_cell(x, y, cell).unwrap();
+        }
+    }
+    board
+}
+
+#[test]
+fn test_state_is_playing_after_first_move() {
+    let mut board = Board::new();
+    board.play_move(9, 9, Cell::Black).unwrap();
+    assert_eq!(board.state_after(Cell::Black), GameState::Playing);
+}
+
+#[test]
+fn test_state_is_winner_with_five() {
+    let mut board = Board::new();
+    place(
+        &mut board,
+        Cell::White,
+        &[(5, 9), (6, 9), (7, 9), (8, 9), (9, 9)],
+    );
+    assert_eq!(
+        board.state_after(Cell::White),
+        GameState::Winner(Cell::White)
+    );
+}
+
+#[test]
+fn test_state_is_draw_when_board_is_full() {
+    let board = full_board();
+    assert_eq!(board.state_after(Cell::Black), GameState::Draw);
+    assert_eq!(board.state_after(Cell::White), GameState::Draw);
+}
+
+// Une seule case vide : la partie continue
+#[test]
+fn test_state_is_playing_with_one_empty_cell() {
+    let mut board = full_board();
+    board.cells[9][9] = Cell::Empty;
+    assert_eq!(board.state_after(Cell::Black), GameState::Playing);
+}
+
+// Le dernier coup remplit le plateau et aligne cinq : victoire, pas egalite
+#[test]
+fn test_five_on_full_board_is_not_a_draw() {
+    let mut board = full_board();
+    board.cells[9][5..10].fill(Cell::Black);
+    assert_eq!(
+        board.state_after(Cell::Black),
+        GameState::Winner(Cell::Black)
+    );
+}

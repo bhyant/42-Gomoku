@@ -1,7 +1,7 @@
 mod board;
 mod graphics;
 
-use board::{Board, Cell, BOARD_SIZE};
+use board::{Board, Cell, GameState, BOARD_SIZE};
 use graphics::{MARGIN, SPACING};
 use macroquad::prelude::*;
 
@@ -9,10 +9,10 @@ use macroquad::prelude::*;
 async fn main() {
     let mut board = Board::new();
     let mut current_player = Cell::Black;
-    let mut winner: Option<Cell> = None;
+    let mut state = GameState::Playing;
 
     loop {
-        handle_click(&mut board, &mut current_player, &mut winner);
+        handle_click(&mut board, &mut current_player, &mut state);
 
         clear_background(Color::from_rgba(222, 184, 135, 255));
         graphics::draw_board(&board);
@@ -30,20 +30,19 @@ async fn main() {
             20.0,
             BLACK,
         );
-        if let Some(player) = winner {
-            let name = if player == Cell::Black {
-                "Noir"
-            } else {
-                "Blanc"
-            };
-            draw_text(format!("{name} a gagne"), 40.0, 20.0, 30.0, RED);
-        }
+        let message = match state {
+            GameState::Playing => "",
+            GameState::Winner(Cell::Black) => "Noir a gagne",
+            GameState::Winner(_) => "Blanc a gagne",
+            GameState::Draw => "Match nul",
+        };
+        draw_text(message, 40.0, 20.0, 30.0, RED);
         next_frame().await;
     }
 }
 
-fn handle_click(board: &mut Board, current_player: &mut Cell, winner: &mut Option<Cell>) {
-    if winner.is_some() {
+fn handle_click(board: &mut Board, current_player: &mut Cell, state: &mut GameState) {
+    if *state != GameState::Playing {
         return;
     }
 
@@ -63,8 +62,8 @@ fn handle_click(board: &mut Board, current_player: &mut Cell, winner: &mut Optio
     match board.play_move(x, y, *current_player) {
         Ok(()) => {
             let player = *current_player;
-            *winner = board.winner_after(player);
-            if winner.is_none() {
+            *state = board.state_after(player);
+            if *state == GameState::Playing {
                 if let Some(opponent) = player.opponent() {
                     *current_player = opponent;
                 }

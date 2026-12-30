@@ -21,7 +21,14 @@ pub enum Cell {
     White,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum GameState {
+    Playing,
+    Winner(Cell),
+    Draw,
+}
+
+#[derive(Clone, Debug)]
 pub struct Board {
     cells: [[Cell; BOARD_SIZE]; BOARD_SIZE],
     captured_pairs: [usize; 2],
@@ -213,6 +220,33 @@ impl Board {
             return Some(player);
         }
         None
+    }
+
+    fn has_legal_move(&self, player: Cell) -> bool {
+        for y in 0..BOARD_SIZE {
+            for x in 0..BOARD_SIZE {
+                if self.get_cell(x, y) != Some(Cell::Empty) {
+                    continue;
+                }
+                let mut copy = self.clone();
+                if copy.play_move(x, y, player).is_ok() {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    pub fn state_after(&self, player: Cell) -> GameState {
+        if let Some(winner) = self.winner_after(player) {
+            return GameState::Winner(winner);
+        }
+        if let Some(opponent) = player.opponent() {
+            if !self.has_legal_move(opponent) {
+                return GameState::Draw;
+            }
+        }
+        GameState::Playing
     }
 
     fn has_five(&self, cell: Cell) -> bool {
