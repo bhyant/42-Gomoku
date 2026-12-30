@@ -601,3 +601,140 @@ fn test_black_wins_when_white_ignores_the_fifth_pair() {
     board.play_move(15, 15, Cell::White).unwrap();
     assert_eq!(board.winner_after(Cell::White), Some(Cell::Black));
 }
+
+// Test de is_free_three
+
+// _ _ N N N _ _
+#[test]
+fn test_free_three_solid() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(5, 9), (6, 9), (7, 9)]);
+    assert!(board.is_free_three(6, 9, 1, 0, Cell::Black));
+}
+
+// _ N N _ N _ : le resultat est le meme depuis chacune des 3 pierres
+#[test]
+fn test_free_three_with_gap() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(5, 9), (6, 9), (8, 9)]);
+    for x in [5, 6, 8] {
+        assert!(board.is_free_three(x, 9, 1, 0, Cell::Black));
+    }
+}
+
+#[test]
+fn test_free_three_column() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(9, 5), (9, 6), (9, 7)]);
+    assert!(board.is_free_three(9, 6, 0, 1, Cell::Black));
+}
+
+#[test]
+fn test_free_three_both_diagonals() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(5, 5), (6, 6), (7, 7)]);
+    assert!(board.is_free_three(6, 6, 1, 1, Cell::Black));
+
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(5, 7), (6, 6), (7, 5)]);
+    assert!(board.is_free_three(6, 6, 1, -1, Cell::Black));
+}
+
+// B N N N _ puis _ N N N B
+#[test]
+fn test_not_free_when_opponent_is_adjacent() {
+    for white_x in [4, 8] {
+        let mut board = Board::new();
+        place(&mut board, Cell::White, &[(white_x, 9)]);
+        place(&mut board, Cell::Black, &[(5, 9), (6, 9), (7, 9)]);
+        assert!(!board.is_free_three(6, 9, 1, 0, Cell::Black));
+    }
+}
+
+// B _ N N N _ B : la 4e pierre serait toujours collee a une blanche
+#[test]
+fn test_not_free_when_no_room_for_open_four() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(3, 9), (9, 9)]);
+    place(&mut board, Cell::Black, &[(5, 9), (6, 9), (7, 9)]);
+    assert!(!board.is_free_three(6, 9, 1, 0, Cell::Black));
+}
+
+// _ N N B N _
+#[test]
+fn test_not_free_when_opponent_is_in_the_gap() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(7, 9)]);
+    place(&mut board, Cell::Black, &[(5, 9), (6, 9), (8, 9)]);
+    assert!(!board.is_free_three(6, 9, 1, 0, Cell::Black));
+}
+
+#[test]
+fn test_not_free_against_edge() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(0, 9), (1, 9), (2, 9)]);
+    assert!(!board.is_free_three(1, 9, 1, 0, Cell::Black));
+}
+
+#[test]
+fn test_two_stones_are_not_a_free_three() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(5, 9), (6, 9)]);
+    assert!(!board.is_free_three(6, 9, 1, 0, Cell::Black));
+}
+
+// Test du double-trois : jouer (9, 9) cree un trois en ligne et un en colonne
+const CROSS: [(usize, usize); 4] = [(7, 9), (8, 9), (9, 7), (9, 8)];
+
+#[test]
+fn test_double_three_is_forbidden() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &CROSS);
+    assert!(board.play_move(9, 9, Cell::Black).is_err());
+    assert_eq!(board.get_cell(9, 9), Some(Cell::Empty));
+}
+
+#[test]
+fn test_double_three_is_forbidden_for_white() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &CROSS);
+    assert!(board.play_move(9, 9, Cell::White).is_err());
+}
+
+// Trois en ligne, en colonne et en diagonale a la fois
+#[test]
+fn test_triple_three_is_forbidden() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &CROSS);
+    place(&mut board, Cell::Black, &[(10, 10), (11, 11)]);
+    assert!(board.play_move(9, 9, Cell::Black).is_err());
+}
+
+#[test]
+fn test_single_free_three_is_allowed() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(7, 9), (8, 9)]);
+    assert!(board.play_move(9, 9, Cell::Black).is_ok());
+    assert_eq!(board.get_cell(9, 9), Some(Cell::Black));
+}
+
+// Blanc en (6, 9) bloque le trois en ligne : il n'en reste qu'un
+#[test]
+fn test_double_three_is_allowed_when_one_is_blocked() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(6, 9)]);
+    place(&mut board, Cell::Black, &CROSS);
+    assert!(board.play_move(9, 9, Cell::Black).is_ok());
+}
+
+// Exception du sujet : le coup capture (10, 10) et (11, 11)
+#[test]
+fn test_double_three_is_allowed_when_capturing() {
+    let mut board = Board::new();
+    place(&mut board, Cell::White, &[(10, 10), (11, 11)]);
+    place(&mut board, Cell::Black, &CROSS);
+    place(&mut board, Cell::Black, &[(12, 12)]);
+    assert!(board.play_move(9, 9, Cell::Black).is_ok());
+    assert_eq!(board.get_cell(9, 9), Some(Cell::Black));
+    assert_eq!(board.captured_pairs(Cell::Black), 1);
+}
