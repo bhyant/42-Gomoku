@@ -168,6 +168,38 @@ impl Board {
         false
     }
 
+    fn how_many_captured_possible(&self, x: usize, y: usize, player: Cell) -> usize {
+        let Some(opponent) = player.opponent() else {
+            return 0;
+        };
+        let mut count = 0;
+        for (dx, dy) in CAPTURE_DIRECTIONS {
+            let first = self.cell_at(x as isize + dx, y as isize + dy);
+            let second = self.cell_at(x as isize + 2 * dx, y as isize + 2 * dy);
+            let third = self.cell_at(x as isize + 3 * dx, y as isize + 3 * dy);
+            if first == Some(opponent) && second == Some(opponent) && third == Some(player) {
+                count += 1;
+            }
+        }
+        count
+    }
+
+    fn can_reach_five_pairs(&self, player: Cell) -> bool {
+        for y in 0..BOARD_SIZE {
+            for x in 0..BOARD_SIZE {
+                if self.get_cell(x, y) != Some(Cell::Empty) {
+                    continue;
+                }
+                if self.captured_pairs(player) + self.how_many_captured_possible(x, y, player)
+                    >= PAIRS_TO_WIN
+                {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     pub fn winner_after(&self, player: Cell) -> Option<Cell> {
         let opponent = player.opponent()?;
         if self.captured_pairs(player) >= PAIRS_TO_WIN {
@@ -176,26 +208,11 @@ impl Board {
         if self.has_five(opponent) {
             return Some(opponent);
         }
-        let fifth_pair =
-            self.captured_pairs(opponent) >= PAIRS_TO_WIN - 1 && self.has_capturable_stone(player);
+        let fifth_pair = self.can_reach_five_pairs(opponent);
         if self.has_won(player) && !fifth_pair {
             return Some(player);
         }
         None
-    }
-
-    fn has_capturable_stone(&self, cell: Cell) -> bool {
-        for y in 0..BOARD_SIZE {
-            for x in 0..BOARD_SIZE {
-                if self.get_cell(x, y) != Some(cell) {
-                    continue;
-                }
-                if self.can_be_captured(x, y, cell) {
-                    return true;
-                }
-            }
-        }
-        false
     }
 
     fn has_five(&self, cell: Cell) -> bool {
