@@ -38,3 +38,7 @@ impl Game {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "test/game_test.rs"]
+mod tests;
