@@ -1,4 +1,4 @@
-use crate::board::{Board, Cell, GameState};
+use crate::board::{Board, Cell, GameState, MoveError};
 
 #[derive(Clone, Debug)]
 pub struct Game {
@@ -24,9 +24,9 @@ impl Game {
         self.state
     }
 
-    pub fn play(&mut self, x: usize, y: usize) -> Result<(), &'static str> {
+    pub fn play(&mut self, x: usize, y: usize) -> Result<(), MoveError> {
         if self.state != GameState::Playing {
-            return Err("Game is Over");
+            return Err(MoveError::GameOver);
         }
         self.board.play_move(x, y, self.current_player)?;
         self.state = self.board.state_after(self.current_player);

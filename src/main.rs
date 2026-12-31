@@ -61,6 +61,6 @@ fn handle_click(game: &mut Game) {
 
     let (x, y) = (x as usize, y as usize);
     if let Err(error) = game.play(x, y) {
-        eprintln!("Impossible de placer la pierre : {error}");
+        eprintln!("Impossible de placer la pierre : {}", error.error_message());
     }
 }
