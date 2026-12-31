@@ -36,12 +36,23 @@ async fn main() {
             BLACK,
         );
         let message = match game.state() {
-            GameState::Playing => "",
+            GameState::Playing => {
+                if game.current_player() == Cell::Black {
+                    "Tour du Joueur Noir"
+                } else {
+                    "Tour du Joueur Blanc"
+                }
+            }
             GameState::Winner(Cell::Black) => "Noir a gagne",
             GameState::Winner(_) => "Blanc a gagne",
             GameState::Draw => "Match nul",
         };
-        draw_text(message, 40.0, 20.0, 30.0, RED);
+        let color = if game.state() == GameState::Playing {
+            BLACK
+        } else {
+            RED
+        };
+        draw_text(message, 40.0, 20.0, 30.0, color);
         next_frame().await;
     }
 }

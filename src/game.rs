@@ -16,6 +16,10 @@ impl Game {
         }
     }
 
+    pub fn current_player(&self) -> Cell {
+        self.current_player
+    }
+
     pub fn board(&self) -> &Board {
         &self.board
     }
