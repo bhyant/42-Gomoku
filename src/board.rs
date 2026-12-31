@@ -28,10 +28,31 @@ pub enum GameState {
     Draw,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MoveError {
+    CellOccupied,
+    OutOfBounds,
+    EmptyPlayer,
+    DoubleThree,
+    GameOver,
+}
+
 #[derive(Clone, Debug)]
 pub struct Board {
     cells: [[Cell; BOARD_SIZE]; BOARD_SIZE],
     captured_pairs: [usize; 2],
+}
+
+impl MoveError {
+    pub fn error_message(self) -> &'static str {
+        match self {
+            MoveError::CellOccupied => "Cell is already occupied",
+            MoveError::OutOfBounds => "Coordinates out of bounds",
+            MoveError::EmptyPlayer => "Cannot play with an empty cell",
+            MoveError::DoubleThree => "Double-three is forbidden",
+            MoveError::GameOver => "Game is Over",
+        }
+    }
 }
 
 impl Cell {
@@ -68,24 +89,24 @@ impl Board {
         }
     }
 
-    pub fn set_cell(&mut self, x: usize, y: usize, cell: Cell) -> Result<(), &'static str> {
+    pub fn set_cell(&mut self, x: usize, y: usize, cell: Cell) -> Result<(), MoveError> {
         if x < BOARD_SIZE && y < BOARD_SIZE {
             if cell != Cell::Empty && self.cells[y][x] != Cell::Empty {
-                return Err("Cell is already occupied");
+                return Err(MoveError::CellOccupied);
             }
             self.cells[y][x] = cell;
             Ok(())
         } else {
-            Err("Coordinates out of bounds")
+            Err(MoveError::OutOfBounds)
         }
     }
 
-    pub fn play_move(&mut self, x: usize, y: usize, player: Cell) -> Result<(), &'static str> {
+    pub fn play_move(&mut self, x: usize, y: usize, player: Cell) -> Result<(), MoveError> {
         let Some(opponent) = player.opponent() else {
-            return Err("Cannot play with an empty cell");
+            return Err(MoveError::EmptyPlayer);
         };
         let Some(player_index) = player.index() else {
-            return Err("Cannot play with an empty cell");
+            return Err(MoveError::EmptyPlayer);
         };
         self.set_cell(x, y, player)?;
         let mut captured = false;
@@ -105,7 +126,7 @@ impl Board {
         }
         if !captured && self.is_double_three(x, y, player) {
             self.set_cell(x, y, Cell::Empty)?;
-            return Err("Double-three is forbidden");
+            return Err(MoveError::DoubleThree);
         }
         Ok(())
     }
