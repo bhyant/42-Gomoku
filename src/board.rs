@@ -236,8 +236,7 @@ impl Board {
         if self.has_five(opponent) {
             return Some(opponent);
         }
-        let fifth_pair = self.can_reach_five_pairs(opponent);
-        if self.has_won(player) && !fifth_pair {
+        if self.has_won(player) && !self.can_reach_five_pairs(opponent) {
             return Some(player);
         }
         None
