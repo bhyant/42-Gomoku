@@ -26,3 +26,9 @@ pub fn draw_board(board: &Board) {
         }
     }
 }
+
+pub fn draw_last_move(x: usize, y: usize) {
+    let center_x = MARGIN + x as f32 * SPACING;
+    let center_y = MARGIN + y as f32 * SPACING;
+    draw_circle(center_x, center_y, 4.0, RED);
+}

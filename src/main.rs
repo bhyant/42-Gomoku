@@ -15,6 +15,9 @@ async fn main() {
 
         clear_background(Color::from_rgba(222, 184, 135, 255));
         graphics::draw_board(game.board());
+        if let Some((x, y)) = game.last_move() {
+            graphics::draw_last_move(x, y);
+        }
         draw_text(
             format!(
                 "Noir : {} paire(s)",
