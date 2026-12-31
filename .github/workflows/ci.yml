@@ -7,18 +7,24 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - name: Check format with cargofmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Check format with cargo fmt
         run: cargo fmt --check
       - name: Check code with cargo clippy
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Check test with cargo test
         run: cargo test --locked
-      - name: Make project with her own Makefile
+      - name: Build with the Makefile
         run: make
       - name: Test Makefile relink
         run: make -q
