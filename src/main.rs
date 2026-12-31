@@ -2,7 +2,7 @@ mod board;
 mod game;
 mod graphics;
 
-use board::{Cell, GameState, BOARD_SIZE};
+use board::{Cell, GameState, MoveError, BOARD_SIZE};
 use game::Game;
 use graphics::{MARGIN, SPACING};
 use macroquad::prelude::*;
@@ -10,8 +10,9 @@ use macroquad::prelude::*;
 #[macroquad::main("Gomoku")]
 async fn main() {
     let mut game = Game::new();
+    let mut last_error: Option<MoveError> = None;
     loop {
-        handle_click(&mut game);
+        handle_click(&mut game, &mut last_error);
 
         clear_background(Color::from_rgba(222, 184, 135, 255));
         graphics::draw_board(game.board());
@@ -38,6 +39,9 @@ async fn main() {
             20.0,
             BLACK,
         );
+        if let Some(error) = last_error {
+            draw_text(error.error_message(), 600.0, 120.0, 16.0, RED);
+        }
         let message = match game.state() {
             GameState::Playing => {
                 if game.current_player() == Cell::Black {
@@ -60,7 +64,7 @@ async fn main() {
     }
 }
 
-fn handle_click(game: &mut Game) {
+fn handle_click(game: &mut Game, last_error: &mut Option<MoveError>) {
     if !is_mouse_button_pressed(MouseButton::Left) {
         return;
     }
@@ -74,7 +78,5 @@ fn handle_click(game: &mut Game) {
     }
 
     let (x, y) = (x as usize, y as usize);
-    if let Err(error) = game.play(x, y) {
-        eprintln!("Impossible de placer la pierre : {}", error.error_message());
-    }
+    *last_error = game.play(x, y).err();
 }
