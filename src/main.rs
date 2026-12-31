@@ -12,6 +12,10 @@ async fn main() {
     let mut game = Game::new();
     let mut last_error: Option<MoveError> = None;
     loop {
+        if is_key_pressed(KeyCode::R) {
+            game = Game::new();
+            last_error = None;
+        }
         handle_click(&mut game, &mut last_error);
 
         clear_background(Color::from_rgba(222, 184, 135, 255));
@@ -42,6 +46,7 @@ async fn main() {
         if let Some(error) = last_error {
             draw_text(error.error_message(), 600.0, 120.0, 16.0, RED);
         }
+        draw_text("R : rejouer", 600.0, 575.0, 20.0, BLACK);
         let message = match game.state() {
             GameState::Playing => {
                 if game.current_player() == Cell::Black {
