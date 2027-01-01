@@ -25,7 +25,7 @@ async fn main() {
         }
         draw_text(
             format!(
-                "Noir : {} paire(s)",
+                "Black: {} pair(s)",
                 game.board().captured_pairs(Cell::Black)
             ),
             600.0,
@@ -35,7 +35,7 @@ async fn main() {
         );
         draw_text(
             format!(
-                "Blanc : {} paire(s)",
+                "White: {} pair(s)",
                 game.board().captured_pairs(Cell::White)
             ),
             600.0,
@@ -46,18 +46,18 @@ async fn main() {
         if let Some(error) = last_error {
             draw_text(error.error_message(), 600.0, 120.0, 16.0, RED);
         }
-        draw_text("R : rejouer", 600.0, 575.0, 20.0, BLACK);
+        draw_text("R: restart", 600.0, 575.0, 20.0, BLACK);
         let message = match game.state() {
             GameState::Playing => {
                 if game.current_player() == Cell::Black {
-                    "Tour du Joueur Noir"
+                    "Black's turn"
                 } else {
-                    "Tour du Joueur Blanc"
+                    "White's turn"
                 }
             }
-            GameState::Winner(Cell::Black) => "Noir a gagne",
-            GameState::Winner(_) => "Blanc a gagne",
-            GameState::Draw => "Match nul",
+            GameState::Winner(Cell::Black) => "Black wins",
+            GameState::Winner(_) => "White wins",
+            GameState::Draw => "Draw",
         };
         let color = if game.state() == GameState::Playing {
             BLACK
