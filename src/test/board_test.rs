@@ -806,8 +806,6 @@ fn test_double_three_is_allowed_when_capturing() {
     assert_eq!(board.captured_pairs(Cell::Black), 1);
 }
 
-// Jouer (9, 9) aligne cinq en ligne, mais cree un trois en colonne et un en diagonale
-// Le sujet n'exempte que la capture : le coup reste interdit
 #[test]
 fn test_double_three_is_forbidden_even_with_five() {
     let mut board = Board::new();
@@ -824,8 +822,6 @@ fn test_double_three_is_forbidden_even_with_five() {
     assert_eq!(board.get_cell(9, 9), Some(Cell::Empty));
 }
 
-// N N _ x _ N N : deux trois sur la meme ligne, mais Blanc bloque les deux en un coup
-// Ce n'est donc pas un double-trois
 #[test]
 fn test_two_threes_on_the_same_line_are_allowed() {
     let mut board = Board::new();
