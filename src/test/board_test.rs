@@ -806,6 +806,37 @@ fn test_double_three_is_allowed_when_capturing() {
     assert_eq!(board.captured_pairs(Cell::Black), 1);
 }
 
+// Jouer (9, 9) aligne cinq en ligne, mais cree un trois en colonne et un en diagonale
+// Le sujet n'exempte que la capture : le coup reste interdit
+#[test]
+fn test_double_three_is_forbidden_even_with_five() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(5, 9), (6, 9), (7, 9), (8, 9)]);
+    place(
+        &mut board,
+        Cell::Black,
+        &[(9, 10), (9, 11), (10, 10), (11, 11)],
+    );
+    assert_eq!(
+        board.play_move(9, 9, Cell::Black),
+        Err(MoveError::DoubleThree)
+    );
+    assert_eq!(board.get_cell(9, 9), Some(Cell::Empty));
+}
+
+// N N _ x _ N N : deux trois sur la meme ligne, mais Blanc bloque les deux en un coup
+// Ce n'est donc pas un double-trois
+#[test]
+fn test_two_threes_on_the_same_line_are_allowed() {
+    let mut board = Board::new();
+    place(&mut board, Cell::Black, &[(4, 9), (5, 9), (9, 9), (10, 9)]);
+    assert!(board.play_move(7, 9, Cell::Black).is_ok());
+    assert!(board.is_free_three(7, 9, 1, 0, Cell::Black));
+
+    board.play_move(6, 9, Cell::White).unwrap();
+    assert!(!board.is_free_three(7, 9, 1, 0, Cell::Black));
+}
+
 // Test de l'etat de la partie
 
 // Plateau plein, sans alignement de cinq : N N B B N N ... decale a chaque ligne
